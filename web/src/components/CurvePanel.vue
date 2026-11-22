@@ -145,6 +145,179 @@ function exportXLSX() {
   }
 }
 
+// ---- 双光标测量 ----
+const cursorMode = ref(false)
+const measureCode = ref('')
+const pointA = ref(null) // { idx, time, val }
+const pointB = ref(null)
+
+const measureInfo = computed(() => {
+  const code = measureCode.value || props.selected[0]
+  const p = paramMap.value.get(code)
+  return {
+    code,
+    name: p?.name || code,
+    unit: p?.unit && p.unit !== '/' ? p.unit : '',
+    yAxisIndex: p?.unit === 'A' ? 1 : 0,
+  }
+})
+
+// 测量结果：dx = 两次点击的索引差/时间差，dy = 曲线值差（B - A）
+const measureResult = computed(() => {
+  if (!pointA.value || !pointB.value) return null
+  const a = pointA.value
+  const b = pointB.value
+  let timeMs = null
+  try {
+    const ta = new Date(a.time.replace(' ', 'T')).getTime()
+    const tb = new Date(b.time.replace(' ', 'T')).getTime()
+    if (Number.isFinite(ta) && Number.isFinite(tb)) timeMs = tb - ta
+  } catch { /* 时间格式异常时不显示时间差 */ }
+  return {
+    dxIdx: b.idx - a.idx,
+    dxTime: timeMs,
+    dy: (b.val ?? 0) - (a.val ?? 0),
+  }
+})
+
+function fmtVal(v) {
+  if (v == null || !isFinite(v)) return '—'
+  return Number(v).toFixed(3)
+}
+function fmtSigned(v) {
+  if (v == null || !isFinite(v)) return '—'
+  const s = Number(v).toFixed(3)
+  return v > 0 ? `+${s}` : s
+}
+
+function fmtDuration(ms) {
+  if (ms == null) return '—'
+  const sign = ms < 0 ? '-' : ''
+  let s = Math.abs(ms)
+  const h = Math.floor(s / 3600000); s -= h * 3600000
+  const m = Math.floor(s / 60000); s -= m * 60000
+  const sec = Math.floor(s / 1000); const msec = Math.floor(s % 1000)
+  const p = (n, w = 2) => String(n).padStart(w, '0')
+  return `${sign}${p(h)}:${p(m)}:${p(sec)}.${p(msec, 3)}`
+}
+
+function toggleCursor() {
+  cursorMode.value = !cursorMode.value
+  if (cursorMode.value) {
+    if (!props.selected.includes(measureCode.value)) measureCode.value = props.selected[0]
+  } else {
+    clearMeasure()
+  }
+  render()
+}
+
+function clearMeasure() {
+  pointA.value = null
+  pointB.value = null
+  drawCursors()
+}
+
+// 在图表上叠加两条十字线（graphic merge，不重建整图）
+function drawCursors() {
+  if (!chart.value) return
+  const graphics = []
+  const el = chartEl.value
+  const w = el?.clientWidth || 600
+  const h = el?.clientHeight || 400
+  const yAxisIndex = measureInfo.value.yAxisIndex
+  const addCross = (pt, color, label) => {
+    if (!pt) return
+    const px = chart.value.convertToPixel({ xAxisIndex: 0 }, pt.idx)
+    if (px == null || !isFinite(px)) return
+    graphics.push({
+      type: 'line',
+      shape: { x1: px, y1: 38, x2: px, y2: h - 66 },
+      style: { stroke: color, lineWidth: 1.2, lineDash: [4, 3] },
+      silent: true, z: 100,
+    })
+    if (pt.val != null) {
+      const py = chart.value.convertToPixel({ yAxisIndex }, pt.val)
+      if (py != null && isFinite(py)) {
+        graphics.push({
+          type: 'line',
+          shape: { x1: 62, y1: py, x2: w - 62, y2: py },
+          style: { stroke: color, lineWidth: 1.2, lineDash: [4, 3] },
+          silent: true, z: 100,
+        })
+      }
+    }
+    graphics.push({
+      type: 'text',
+      style: { text: label, x: px + 4, y: 40, fill: color, font: 'bold 12px sans-serif' },
+      silent: true, z: 101,
+    })
+  }
+  addCross(pointA.value, '#2563eb', 'A')
+  addCross(pointB.value, '#dc2626', 'B')
+  chart.value.setOption({ graphic: graphics }, { replaceMerge: ['graphic'] })
+}
+
+// zr 点击：把像素换算成 (索引, 曲线值)，依次落 A、B，第三次重新开始
+let zrClickHandler = null
+function bindChartEvents() {
+  zrClickHandler = (e) => {
+    if (!cursorMode.value || !resp.value) return
+    // 只响应绘图区内的点击
+    const w = chartEl.value.clientWidth
+    const h = chartEl.value.clientHeight
+    if (e.offsetX < 62 || e.offsetX > w - 62 || e.offsetY < 38 || e.offsetY > h - 66) return
+    let data
+    try {
+      data = chart.value.convertFromPixel(
+        { xAxisIndex: 0, yAxisIndex: measureInfo.value.yAxisIndex },
+        [e.offsetX, e.offsetY])
+    } catch { return }
+    if (!data || !isFinite(data[0])) return
+    const times = resp.value.times || []
+    if (!times.length) return
+    let idx = Math.round(data[0])
+    if (idx < 0) idx = 0
+    if (idx >= times.length) idx = times.length - 1
+    const code = measureInfo.value.code
+    const vals = resp.value.series?.[code] || []
+    const pt = { idx, time: times[idx], val: vals[idx] ?? null }
+    if (!pointA.value || pointB.value) {
+      pointA.value = pt
+      pointB.value = null
+    } else {
+      pointB.value = pt
+    }
+    drawCursors()
+  }
+  chart.value.getZr().on('click', zrClickHandler)
+
+  // cursor 模式下点图例 = 切换测量曲线（不隐藏曲线）
+  chart.value.on('legendselectchanged', (params) => {
+    if (!cursorMode.value) return
+    const name = params.name
+    const code = props.selected.find((c) => {
+      const p = paramMap.value.get(c)
+      const label = p?.name ? `${p.name}${p.unit ? ` (${p.unit})` : ''}` : `${c}${p.unit ? ` (${p.unit})` : ''}`
+      return label === name
+    })
+    if (code) {
+      measureCode.value = code
+      clearMeasure()
+    }
+    // 恢复图例为全选：cursor 模式下图例只用于选测量目标，不隐藏曲线
+    const sel = {}
+    legendNames().forEach((n) => { sel[n] = true })
+    chart.value.dispatchAction({ type: 'legendAllSelect' })
+  })
+}
+
+function legendNames() {
+  return props.selected.map((c) => {
+    const p = paramMap.value.get(c)
+    return p?.name ? `${p.name}${p.unit ? ` (${p.unit})` : ''}` : `${c}${p.unit ? ` (${p.unit})` : ''}`
+  })
+}
+
 function buildOption() {
   const r = resp.value
   if (!r || !r.times?.length) {
@@ -248,6 +421,7 @@ function buildOption() {
       inactiveColor: '#c3cbd6',
     },
     tooltip: {
+      show: !cursorMode.value,
       trigger: 'axis',
       axisPointer: {
         type: 'cross',
@@ -353,6 +527,7 @@ function buildOption() {
 function render() {
   if (!chart.value) return
   chart.value.setOption(buildOption(), { notMerge: true })
+  if (cursorMode.value) drawCursors()
 }
 
 let resizeObs = null
@@ -360,8 +535,12 @@ onMounted(() => {
   chart.value = echarts.init(chartEl.value, null, { renderer: 'canvas' })
   syncInputs()
   render()
+  bindChartEvents()
   fetchData()
-  resizeObs = new ResizeObserver(() => chart.value?.resize())
+  resizeObs = new ResizeObserver(() => {
+    chart.value?.resize()
+    if (cursorMode.value) drawCursors()
+  })
   resizeObs.observe(chartEl.value)
 })
 
@@ -428,6 +607,15 @@ const stepText = computed(() => {
         </label>
         <button
           class="btn"
+          :class="{ primary: cursorMode }"
+          :disabled="!selected.length"
+          @click="toggleCursor"
+          title="双光标测量：点击曲线两次落 A/B 光标，测 dx/dy；点图例切换测量曲线"
+        >
+          {{ cursorMode ? '测量中' : 'Cursor' }}
+        </button>
+        <button
+          class="btn"
           :disabled="!selected.length || exporting"
           @click="exportXLSX"
           title="导出 Excel：Sheet1 解析数据，Sheet2 原始帧"
@@ -442,7 +630,23 @@ const stepText = computed(() => {
 
     <div class="content">
       <div class="chart-wrap">
-        <div ref="chartEl" class="chart" />
+        <div ref="chartEl" class="chart" :class="{ measuring: cursorMode }" />
+        <div v-if="cursorMode" class="measure-box">
+          <div class="m-head">
+            <span class="m-dot a"></span>A / <span class="m-dot b"></span>B
+            <span class="m-code">{{ measureInfo.name }}</span>
+            <button class="m-close" @click="toggleCursor">×</button>
+          </div>
+          <div v-if="!pointA" class="m-tip">点击曲线落下 A 光标</div>
+          <div v-else-if="!pointB" class="m-tip">再点一次落下 B 光标</div>
+          <template v-else>
+            <div class="m-row"><i>A</i><b>{{ pointA.time }} · {{ fmtVal(pointA.val) }}{{ measureInfo.unit }}</b></div>
+            <div class="m-row"><i>B</i><b>{{ pointB.time }} · {{ fmtVal(pointB.val) }}{{ measureInfo.unit }}</b></div>
+            <div class="m-row hl"><i>Δt</i><b>{{ fmtDuration(measureResult?.dxTime) }} ({{ measureResult?.dxIdx }} 点)</b></div>
+            <div class="m-row hl"><i>Δy</i><b>{{ fmtSigned(measureResult?.dy) }}{{ measureInfo.unit }}</b></div>
+            <button class="m-clear" @click="clearMeasure">清除</button>
+          </template>
+        </div>
       </div>
 
       <!-- 右侧条件过滤 -->
@@ -550,10 +754,58 @@ const stepText = computed(() => {
   min-width: 0;
   min-height: 0;
   padding: 6px 8px 0;
+  position: relative;
 }
 .chart {
   width: 100%;
   height: 100%;
+}
+.chart.measuring {
+  cursor: crosshair;
+}
+.measure-box {
+  position: absolute;
+  left: 74px;
+  top: 44px;
+  background: rgba(255,255,255,0.96);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: 0 4px 16px rgba(16,24,40,.14);
+  font-size: 11px;
+  min-width: 230px;
+  z-index: 5;
+}
+.m-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--text-dim);
+}
+.m-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.m-dot.a { background: #2563eb; }
+.m-dot.b { background: #dc2626; }
+.m-code {
+  margin-left: 6px;
+  font-weight: 500;
+  color: var(--accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 120px;
+}
+.m-close { margin-left: auto; background: none; border: none; cursor: pointer; font-size: 15px; color: var(--text-mute); }
+.m-tip { color: var(--text-mute); padding: 4px 0; }
+.m-row { display: flex; gap: 8px; justify-content: space-between; margin-top: 3px; }
+.m-row i { font-style: normal; color: var(--text-mute); }
+.m-row b { font-variant-numeric: tabular-nums; font-weight: 500; }
+.m-row.hl b { color: var(--accent); font-weight: 600; }
+.m-clear {
+  margin-top: 7px; padding: 2px 8px; font-size: 11px;
+  background: var(--bg-elev); border: 1px solid var(--line-soft);
+  border-radius: 4px; cursor: pointer; color: var(--text-dim);
 }
 .filter-panel {
   flex: none;
