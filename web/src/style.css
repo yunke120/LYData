@@ -1,0 +1,147 @@
+:root {
+  /* 明色主题：白底 + 冷灰分层，长时间看曲线不刺眼 */
+  --bg: #f6f8fb;
+  --bg-soft: #ffffff;
+  --bg-elev: #f0f3f8;
+  --bg-hover: #e8eef7;
+  --line: #d8e0ea;
+  --line-soft: #e7edf4;
+  --text: #1c2430;
+  --text-dim: #4a5666;
+  --text-mute: #78859a;
+  --accent: #2563eb;
+  --accent-soft: #e8f0fe;
+  --accent-line: #b6cffb;
+  --ok: #16a34a;
+  --warn: #d97706;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --danger-line: #fecaca;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --radius: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC',
+    'Hiragino Sans GB', Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c6d0dd;
+  border-radius: 5px;
+  border: 2px solid var(--bg);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a9b6c7;
+}
+
+input[type='text'],
+input[type='search'],
+input[type='datetime-local'],
+select {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  color: var(--text);
+}
+input::placeholder {
+  color: var(--text-mute);
+}
+input:hover,
+select:hover {
+  border-color: #c2cddc;
+}
+input:focus,
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.btn {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  color: var(--text-dim);
+  box-shadow: var(--shadow);
+}
+.btn:hover:not(:disabled) {
+  border-color: #c2cddc;
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.btn.primary:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #fff;
+}
+.btn.ghost {
+  background: transparent;
+  box-shadow: none;
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.btn.danger {
+  color: var(--danger);
+  border-color: var(--danger-line);
+}
+.btn.danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+/* 让原生控件（复选框等）跟主题一致 */
+input[type='checkbox'] {
+  accent-color: var(--accent);
+}

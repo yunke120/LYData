@@ -1,0 +1,51 @@
+# ---- 构建产物 ----
+/dist/
+/bin/
+/server/lydata-server
+/server/lydata-server.exe
+*.exe
+!dist/*.zip
+
+# ---- 运行时状态 ----
+/cache/
+*.gob
+*.gob.tmp
+*.prof
+
+# ---- 前端 ----
+/web/node_modules/
+/web/dist/
+/web/.vite/
+npm-debug.log*
+
+# ---- 内置资源 ----
+# 这两个由 scripts/build_x64.ps1 在打包时从 web/dist 与参数表拷入。
+# 保留占位文件（.keep / .gitkeep）让 go:embed 在干净克隆上也能编译，
+# 实际内容不入库，避免每次前端改动产生大体积 diff。
+/server/internal/assets/web/*
+!/server/internal/assets/web/.keep
+/server/internal/assets/params.xlsx
+
+# ---- 数据（体积大/现场原始，按需本地放置，不入库）----
+/data/*.txt
+/data/*.csv
+/db/*.db
+/db/*.bm
+/db/*.csv
+/db/*.json
+
+# ---- 编辑器 / 系统 / 工具内部状态 ----
+.vscode/
+.idea/
+/.workbuddy/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Python 工具脚本的缓存 ----
+/tools/__pycache__/
+*.pyc
+
+# ---- 临时备份 ----
+/.cleanup_backup/
