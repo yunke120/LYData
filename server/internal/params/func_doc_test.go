@@ -90,7 +90,7 @@ func TestMF501ReadVoltsScale(t *testing.T) {
 	}
 }
 
-// TestMF501TableCoefsParsed 确认逐行系数被读进来（即使默认不参与换算）。
+// TestMF501TableCoefsParsed 确认表单里 3 组不同系数都被逐行读入。
 func TestMF501TableCoefsParsed(t *testing.T) {
 	s := load(t)
 
@@ -127,8 +127,9 @@ func TestMF501TableCoefsParsed(t *testing.T) {
 	}
 }
 
-// TestMF501ApplySwitch 确认 UseTableCoefs 开关行为正确。
-func TestMF501ApplySwitch(t *testing.T) {
+// TestMF501ApplyUsesTableCoefs 确认温度换算默认使用表单里该行自己的系数，
+// 而不是写死的 MF501Default（用户要求：系数以表单为准，表单改了就跟随）。
+func TestMF501ApplyUsesTableCoefs(t *testing.T) {
 	s := load(t)
 	p, ok := s.Find("ZDN096") // 太阳翼高温，系数与默认不同
 	if !ok {
@@ -136,24 +137,17 @@ func TestMF501ApplySwitch(t *testing.T) {
 	}
 	raw := 500
 
-	old := UseTableCoefs
-	defer func() { UseTableCoefs = old }()
-
-	UseTableCoefs = false
-	gotDefault := p.MF501.Apply(raw)
-	wantDefault := MF501Default.Temp(raw)
-	if gotDefault != wantDefault {
-		t.Errorf("关闭开关时应走默认系数: %v != %v", gotDefault, wantDefault)
+	if !UseTableCoefs {
+		t.Fatal("UseTableCoefs 默认应为 true（温度系数以表单为准）")
 	}
-
-	UseTableCoefs = true
-	gotTable := p.MF501.Apply(raw)
+	got := p.MF501.Apply(raw)
 	wantTable := p.MF501.Temp(raw)
-	if gotTable != wantTable {
-		t.Errorf("打开开关时应走表内系数: %v != %v", gotTable, wantTable)
+	if got != wantTable {
+		t.Errorf("应使用表内系数: %v != %v", got, wantTable)
 	}
-	if gotDefault == gotTable {
-		t.Errorf("两组系数应给出不同结果，都是 %v", gotDefault)
+	// 与写死的那组必须不同，否则说明表单系数没生效
+	if got == MF501Default.Temp(raw) {
+		t.Errorf("表内系数与写死系数给出相同结果 %v，表单系数未生效", got)
 	}
 }
 

@@ -219,11 +219,9 @@ func loadFrom(f *excelize.File, sheet, label string) (*Set, error) {
 				return nil, err
 			}
 		case Func0015:
-			// 解析并保留表里的五个系数（R1,Vs,a,b,c），但默认不用于换算：
-			// 表内给了 3 组系数，其中 9 个"太阳翼/机构"参数的 raw 只有 32~33
-			// 或 1803~1804，换出来的温度是 200~385℃ 或 -78℃，都不合理，
-			// 说明这些行本身的系数或位映射还需核实。为不改变既有曲线，
-			// 换算仍走历史那组（见 MF501Coefs.Apply）。
+			// 逐行读取表单里的五个系数（R1,Vs,a,b,c）用于换算：系数以表单为准，
+			// 表单改了就跟随，不在程序里写死。表内 27 个温度参数有 3 组系数
+			// （电池温度、太阳翼高温、太阳翼低温），必须各用各的。
 			mf, err = parseMF501(row, col, code)
 			if err != nil {
 				return nil, err
@@ -451,16 +449,23 @@ func MF501Coef(raw int, c MF501Coefs) float64 { return c.Temp(raw) }
 
 // Apply 返回该参数实际用于折算的温度。
 //
-// UseTableCoefs 为 false（默认）时一律用 MF501Default，即历史实现的数值，
-// 保证既有曲线不变；为 true 时才用该行自己的系数。
+// UseTableCoefs 控制温度换算是否使用表单中该参数自己的系数。
 //
-// 之所以默认关掉：表里 27 个温度参数有 3 组系数，其中 9 个"太阳翼高温/
-// 低温、机构轴温"的 raw 实测只有 32~33 / 1803~1804，套自己的系数算出
-// 200~385℃ 或 -78℃，明显不合理。这些行的系数或位映射还需与设备方核对，
-// 在那之前不能拿它覆盖已经验证过的结果。
-var UseTableCoefs = false
+// 默认 true：公式系数以表单（表单（公开）.xlsx）为准，表单改了系数就跟随，
+// 不在程序里写死。表单里 27 个温度参数有 3 组系数（电池温度、太阳翼高温、
+// 太阳翼低温），parseMF501 已逐行读入，换算时必须用各行自己的那组。
+//
+// 历史背景：早期版本默认 false，让所有温度参数都用写死的 MF501Default，
+// 那是为了在系数尚未与设备方核实时保持既有曲线不变。现在明确要求
+// "公式系数按表单读取、不写死"，因此改为默认使用表内系数。
+// MF501Default 仅作为表单该列为空/"/"时的回退值保留。
+var UseTableCoefs = true
 
-// Apply 按当前设置折算温度。
+// Apply 按该参数自己的系数折算温度。
+//
+// 正常路径（UseTableCoefs=true，默认）始终用 c 自己的系数——c 来自表单该行，
+// 表单改了即跟随。UseTableCoefs=false 是现场应急回退口：一旦表单系数被改错、
+// 需要临时恢复历史曲线时才关掉，那时一律用 MF501Default。
 func (c MF501Coefs) Apply(raw int) float64 {
 	if UseTableCoefs {
 		return c.Temp(raw)

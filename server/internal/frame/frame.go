@@ -186,7 +186,7 @@ func (p *Parser) convert(i int, raw int64) Value {
 		def := p.Set.Params[i]
 		return Value{Num: params.Round(float64(raw)*def.Scale+def.Offset, params.Precision)}
 	case kindMF501:
-		// 默认走历史那组系数（串已验过），见 params.UseTableCoefs
+		// 用表单里该参数自己的五个系数（见 params.MF501Coefs），表单改了即跟随。
 		return Value{Num: params.Round(p.Set.Params[i].MF501.Apply(int(raw)), params.Precision)}
 	case kindRawHex:
 		return Value{Text: "0x" + strconv.FormatInt(raw, 16), IsHex: true}
