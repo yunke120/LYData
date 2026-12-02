@@ -33,6 +33,7 @@ npm-debug.log*
 /db/*.bm
 /db/*.csv
 /db/*.json
+/db/*.zip
 
 # ---- 编辑器 / 系统 / 工具内部状态 ----
 .vscode/

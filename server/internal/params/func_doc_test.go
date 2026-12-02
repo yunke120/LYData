@@ -14,7 +14,7 @@ func TestFuncDefsMatchDoc(t *testing.T) {
 		byFunc[p.Func]++
 	}
 	// 文档里 22 个 Func，本表只用到其中 3 个
-	want := map[string]int{Func0001: 140, Func0010: 117, Func0015: 27}
+	want := map[string]int{Func0001: 139, Func0010: 118, Func0015: 27}
 	for f, n := range want {
 		if byFunc[f] != n {
 			t.Errorf("%s 用了 %d 次，期望 %d", f, byFunc[f], n)

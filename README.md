@@ -121,11 +121,33 @@ RTYCTable(nTime TEXT, nByteCount INTEGER, sData TEXT, sShuoMing TEXT, sGuid CHAR
 
 | Func | 文档定义 | 用量 | 实现 |
 | --- | --- | --- | --- |
-| `Func0001` | 直读为无符号整型 | 140 | 原值直出 |
-| `Func0010` | 工程值 = k1 × 原值 + b | 117 | `raw*k1*k2 + b` |
+| `Func0001` | 直读为无符号整型 | 139 | 原值直出 |
+| `Func0010` | 工程值 = k1 × 原值 + b | 118 | `raw*k1*k2 + b` |
 | `Func0015` | 热敏电阻分压解温度，5 个系数 | 27 | `c·x² + b·x + (a−lnRt) = 0`，x=1/T |
 
 未知 Func 直接拒载并报错——用 `-sheet` 换新表时尤其重要。
+
+### 改了参数表却不生效？——务必改对文件
+
+现场有三份表单，**只有对应的那一份生效**，改错文件是"改了没反应"的头号原因：
+
+| 文件 | 谁在读 | 什么时候生效 |
+| --- | --- | --- |
+| `docs\表单（公开）.xlsx` | **开发模式**（`go run` / `go build` 不带 `-tags bundled`） | 改完重启即生效 |
+| `server\internal\assets\params.xlsx` | **打包版 exe**（`-tags bundled`，embed 进二进制） | 改完必须**重新打包**才生效 |
+| `dist\表单（公开）.xlsx` | 只是发布包里给现场看的副本，**程序不读** | 改它没有任何作用 |
+
+打包脚本 `scripts\build_x64.ps1` 会自动把 `docs\表单（公开）.xlsx` 拷到
+`assets\params.xlsx` 和 `dist\`——所以**始终只改 `docs\` 那份，然后重新打包**。
+
+验证改没生效：启动日志会打印 `参数表 : <路径>`，看它是不是你改的那份；
+或调 `/api/meta` 看对应参数的 `func` / `scale` / `offset`。
+
+> 实例：ZDN261「恒压基准目标点」曾误填 `Func0001`（原值直出显示 1680），
+> 正确应为 `Func0010`（系数1=0.00244、系数2=22,0 → 1680×0.00244×22=90.182）。
+> 2026-12-02 在 `docs\` 表改正并同步各副本；`TestZDN261UsesTableFormula`
+> 永久锁定该行为，防止再改错。改表单换算公式/系数后，用
+> `tools/regen_baseline_temp_table.py` 重算 `baseline.json.gz` 再跑测试。
 
 `Func0015` 的两个细节都有测试守着：
 

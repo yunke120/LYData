@@ -1,6 +1,7 @@
 package params
 
 import (
+	"math"
 	"testing"
 
 	"lydata/server/internal/testutil"
@@ -68,13 +69,36 @@ func TestLinearCoefficients(t *testing.T) {
 	}
 }
 
+// TestZDN261UsesTableFormula 锁定「恒压基准目标点」必须按表单里的函数和系数计算。
+// 用户曾把该函数误写成 Func0001（显示原始值 1680），正确应为 Func0010：
+// 1680 × 0.00244 × 22 = 90.1824。表单改了这里应跟随，此测试防止回归。
+func TestZDN261UsesTableFormula(t *testing.T) {
+	s := load(t)
+	p, ok := s.Find("ZDN261")
+	if !ok {
+		t.Fatal("ZDN261 不存在")
+	}
+	if p.Func != Func0010 {
+		t.Errorf("ZDN261 处理公式 = %s，期望 %s（恒压基准目标点必须按线性公式换算）",
+			p.Func, Func0010)
+	}
+	// 表单系数1=0.00244、系数2=22,0 → scale = 0.05368
+	if math.Abs(p.Scale-0.05368) > 1e-9 || p.Offset != 0 {
+		t.Errorf("ZDN261 系数 = %v / %v，期望 0.05368 / 0", p.Scale, p.Offset)
+	}
+	got := Round(1680*p.Scale+p.Offset, 3)
+	if math.Abs(got-90.182) > 1e-9 {
+		t.Errorf("ZDN261 raw=1680 算得 %v，期望 90.182", got)
+	}
+}
+
 func TestFuncDistribution(t *testing.T) {
 	s := load(t)
 	got := map[string]int{}
 	for _, p := range s.Params {
 		got[p.Func]++
 	}
-	want := map[string]int{Func0001: 140, Func0010: 117, Func0015: 27}
+	want := map[string]int{Func0001: 139, Func0010: 118, Func0015: 27}
 	for k, v := range want {
 		if got[k] != v {
 			t.Errorf("%s = %d，期望 %d", k, got[k], v)
