@@ -57,6 +57,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/bm/upload", s.handleUploadBm)
 	mux.HandleFunc("/api/db/list", s.handleListDb)
 	mux.HandleFunc("/api/db/open", s.handleOpenDb)
+	mux.HandleFunc("/api/db/split", s.handleDbSplit)
+	mux.HandleFunc("/api/db/merge", s.handleDbMerge)
 	mux.HandleFunc("/api/export/frame.csv", s.handleFrameCSV)
 	mux.HandleFunc("/api/export/series.csv", s.handleSeriesCSV)
 	mux.HandleFunc("/api/export/series.xlsx", s.handleSeriesXLSX)
@@ -717,6 +719,8 @@ func sameOriginMiddleware(next http.Handler) http.Handler {
 		"/api/bm2db":        true,
 		"/api/bm/upload":    true,
 		"/api/db/open":      true,
+		"/api/db/split":     true,
+		"/api/db/merge":     true,
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !guarded[r.URL.Path] {

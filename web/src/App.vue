@@ -6,6 +6,8 @@ import ParamPicker from './components/ParamPicker.vue'
 import FrameInspector from './components/FrameInspector.vue'
 import Bm2DbDialog from './components/Bm2DbDialog.vue'
 import OpenDbDialog from './components/OpenDbDialog.vue'
+import DbSplitDialog from './components/DbSplitDialog.vue'
+import DbMergeDialog from './components/DbMergeDialog.vue'
 
 const loading = ref(true)
 const error = ref('')
@@ -18,6 +20,8 @@ const timeRange = ref({ from: '', to: '' })
 const inspectorOpen = ref(false)
 const bm2dbOpen = ref(false)
 const openDbOpen = ref(false)
+const dbSplitOpen = ref(false)
+const dbMergeOpen = ref(false)
 const validOnly = ref(true) // 默认只统计有效帧
 
 const stats = computed(() => meta.value?.stats || null)
@@ -110,6 +114,12 @@ async function onFrameDeleted() {
         <button class="btn ghost" @click="openDbOpen = true" title="选择要使用的数据库">
           打开数据库
         </button>
+        <button class="btn ghost" @click="dbSplitOpen = true" title="按时间把一个数据库切分为两个">
+          数据库切片
+        </button>
+        <button class="btn ghost" @click="dbMergeOpen = true" title="把两个数据库合并为一个">
+          数据库组合
+        </button>
         <button class="btn ghost" @click="bm2dbOpen = true" title="拖入 .bm 文件，转换为可读取的 db">
           bm2db
         </button>
@@ -188,6 +198,18 @@ async function onFrameDeleted() {
       v-if="openDbOpen"
       @close="openDbOpen = false"
       @open="onOpenDb"
+    />
+
+    <DbSplitDialog
+      v-if="dbSplitOpen"
+      @close="dbSplitOpen = false"
+      @done="onBm2DbDone"
+    />
+
+    <DbMergeDialog
+      v-if="dbMergeOpen"
+      @close="dbMergeOpen = false"
+      @done="onBm2DbDone"
     />
   </div>
 </template>

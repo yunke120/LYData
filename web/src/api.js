@@ -39,6 +39,10 @@ export const api = {
     }),
   dbList: () => req('/api/db/list'),
   openDb: (path) => req('/api/db/open', { path }),
+  dbSplit: ({ src, splitAt, before, after } = {}) =>
+    req('/api/db/split', { src, splitAt, before, after }),
+  dbMerge: ({ a, b, output } = {}) =>
+    req('/api/db/merge', { a, b, output }),
   // 上传 .bm，onProgress(0..1) 用 XHR 的上传进度回调
   uploadBm: (formData, onProgress) =>
     new Promise((resolve, reject) => {
