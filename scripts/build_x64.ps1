@@ -21,8 +21,21 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $root
 
-$goExe = 'D:\go-tools\go\bin\go.exe'
-if (-not (Test-Path $goExe)) { $goExe = 'go' }
+# Go 解释器：优先用 PATH 里的 go；找不到再依次尝试常见安装路径。
+$goExe = 'go'
+if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
+    foreach ($candidate in @(
+        'D:\tools\go1.20.14\bin\go.exe',
+        'D:\go-tools\go\bin\go.exe',
+        'C:\Go\bin\go.exe'
+    )) {
+        if (Test-Path $candidate) { $goExe = $candidate; break }
+    }
+}
+if ($goExe -eq 'go' -and -not (Get-Command go -ErrorAction SilentlyContinue)) {
+    Fail '找不到 Go 编译器，请安装 Go 或把它加入 PATH'
+}
+Write-Host "Go: $goExe" -ForegroundColor DarkGray
 
 $name   = "LYData-$Version-windows-x64"
 $out    = Join-Path $root "dist\$name"
