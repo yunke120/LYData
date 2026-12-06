@@ -39,6 +39,7 @@ export const api = {
     }),
   dbList: () => req('/api/db/list'),
   openDb: (path) => req('/api/db/open', { path }),
+  fsBrowse: (path) => req('/api/fs/browse', { path }),
   dbSplit: ({ src, splitAt, before, after } = {}) =>
     req('/api/db/split', { src, splitAt, before, after }),
   dbMerge: ({ a, b, output } = {}) =>

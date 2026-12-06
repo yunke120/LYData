@@ -193,6 +193,9 @@ RTYCTable(nTime TEXT, nByteCount INTEGER, sData TEXT, sShuoMing TEXT, sGuid CHAR
 | `GET /api/table?codes=…&limit=&offset=` | 分页明细表 |
 | `GET /api/stats` | 数据概况 |
 | `POST /api/reload` | 重建索引（采集软件追加数据后） |
+| `GET /api/fs/browse?path=` | 浏览目录（空=盘符根），列出子目录与 .db 及其绝对路径；"打开数据库"用 |
+| `GET /api/db/open?path=` | 切换数据源到指定 .db（绝对路径） |
+| `GET /api/db/split` / `/api/db/merge` | 数据库按时间切分 / 合并 |
 | `GET /api/export/frame.csv?index=` | 导出单帧 CSV |
 | `GET /api/export/series.csv?codes=…` | 导出区间序列 CSV |
 | `GET /api/export/series.xlsx?codes=…` | 导出 Excel（两表） |
@@ -298,10 +301,11 @@ API 测试用 `internal/store/testdata/fixture.db`（200 帧、覆盖两种帧�
 
 | 版本 | tag | 主要内容 |
 | --- | --- | --- |
+| 1.3.0 | `v1.3.0` | "打开数据库"支持浏览任意文件夹选 .db，选中后显示并传递**绝对路径**（浏览器拿不到绝对路径，改由后端 `/api/fs/browse` 列目录） |
 | 1.2.0 | `v1.2.0` | 左侧参数分组按 `docs\分组.xlsx` 重新组织（电压/电流/充放电/温度/继电器状态/单体电压/下位机/预留 8 组），随表变化不写死 |
 | 1.1.0 | `v1.1.0` | 新增**数据库切片**（按时间一分为二）与**数据库组合**（两库合一）；两个按钮位于"打开数据库"和"bm2db"之间 |
 | 1.0.0 | `v1.0.0` | 基线：bm2db 弹窗转换、打开数据库、Cursor 双光标测量、参数表系数按表单读取、ZDN261 公式修正、打包脚本修复 |
 
-打包入口 `scripts\build.cmd` 的默认版本即当前版本（1.2.0），也可显式指定：
+打包入口 `scripts\build.cmd` 的默认版本即当前版本（1.3.0），也可显式指定：
 `scripts\build.cmd 1.2.0` 打任意版本。发布包文件名与 BUILD_INFO 里的版本随之变化，
 不会永远停在 1.0.0。

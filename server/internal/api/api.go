@@ -59,6 +59,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/db/open", s.handleOpenDb)
 	mux.HandleFunc("/api/db/split", s.handleDbSplit)
 	mux.HandleFunc("/api/db/merge", s.handleDbMerge)
+	mux.HandleFunc("/api/fs/browse", s.handleFsBrowse)
 	mux.HandleFunc("/api/export/frame.csv", s.handleFrameCSV)
 	mux.HandleFunc("/api/export/series.csv", s.handleSeriesCSV)
 	mux.HandleFunc("/api/export/series.xlsx", s.handleSeriesXLSX)
