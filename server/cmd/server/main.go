@@ -152,16 +152,18 @@ func main() {
 	fmt.Printf("LYData %s  —— 电池测试数据分析\n", version)
 	fmt.Printf("程序目录 : %s\n", root)
 
+	// 分组表：打包版用 embed 的 groups.xlsx；开发版 params.Load 会读同目录的 分组.xlsx。
+	// 必须在 loadParams 之前注入——参数集是在加载时就把 Group 写进每个 Param 的。
+	if gb := assets.GroupsBytes(); len(gb) > 0 {
+		params.SetGroupsSource(gb)
+	}
+
 	// ---- 参数表：外部优先，否则用内置 ----
 	paramSet, sheetLabel, err := loadParams(*sheet)
 	if err != nil {
 		fatal(err)
 	}
 	fmt.Printf("参数表   : %s\n", sheetLabel)
-	// 分组表：打包版用 embed 的 groups.xlsx；开发版 params.Load 会读同目录的 分组.xlsx。
-	if gb := assets.GroupsBytes(); len(gb) > 0 {
-		params.SetGroupsSource(gb)
-	}
 
 	// ---- SQLite 日志库 ----
 	// 显式（-data 或位置参数）> 环境变量 LYDATA_DATA_DIR > 程序目录\db\RTYC.db。
