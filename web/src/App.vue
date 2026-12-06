@@ -14,6 +14,7 @@ const error = ref('')
 const meta = ref(null)
 const params = ref([])
 const groups = ref([])
+const groupOrder = ref([])
 
 const selected = ref(['ZDN118', 'ZDN129'])
 const timeRange = ref({ from: '', to: '' })
@@ -39,7 +40,8 @@ async function load() {
     const m = await api.meta()
     meta.value = m
     params.value = m.params || []
-    groups.value = groupParams(params.value)
+    groupOrder.value = m.groupOrder || []
+    groups.value = groupParams(params.value, groupOrder.value)
     timeRange.value = {
       from: formatMs(m.timeRange.minMs),
       to: formatMs(m.timeRange.maxMs),

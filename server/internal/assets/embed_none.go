@@ -16,4 +16,6 @@ func webFS() (fs.FS, error) { return nil, errNotBundled }
 
 func sheetBytes() []byte { return nil }
 
+func groupsBytes() []byte { return nil }
+
 func hasWeb() bool { return false }

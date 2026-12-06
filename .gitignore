@@ -34,6 +34,9 @@ npm-debug.log*
 /db/*.csv
 /db/*.json
 /db/*.zip
+# 用户现场数据目录（重整 db 时出现，非源码）
+/db/*/
+/ZLQ/
 
 # ---- 编辑器 / 系统 / 工具内部状态 ----
 .vscode/

@@ -20,9 +20,16 @@ var web embed.FS
 //go:embed params.xlsx
 var sheet []byte
 
+// groups 是内置参数分组表（打包时以 groups.xlsx 的名字拷入）。
+//
+//go:embed groups.xlsx
+var groups []byte
+
 func webFS() (fs.FS, error) { return fs.Sub(web, "web") }
 
 func sheetBytes() []byte { return sheet }
+
+func groupsBytes() []byte { return groups }
 
 func hasWeb() bool {
 	entries, err := web.ReadDir("web")

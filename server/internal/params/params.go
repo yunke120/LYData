@@ -10,6 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -43,6 +45,8 @@ type Param struct {
 	ByteLen float64 `json:"byteLen"`
 	Func    string  `json:"func"`
 	Display string  `json:"display"`
+	// Group 是界面左侧分组，来自分组.xlsx（按参数名称匹配）。
+	Group string `json:"group,omitempty"`
 	// Scale/Offset 只在 Func0010 有意义：工程值 = raw*Scale + Offset。
 	Scale  float64 `json:"scale"`
 	Offset float64 `json:"offset"`
@@ -117,6 +121,8 @@ func (p Param) ColumnType() string {
 // Set 是一整份参数表。
 type Set struct {
 	Params []Param `json:"params"`
+	// GroupOrder 是左侧分组的显示顺序，来自分组.xlsx 第 1 行。
+	GroupOrder []string `json:"groupOrder,omitempty"`
 	// UsedBits 参数表实际占用的位数。
 	UsedBits int `json:"usedBits"`
 	// PayloadBits 帧数据区总位数。
@@ -156,7 +162,19 @@ func Load(path, sheet string) (*Set, error) {
 		return nil, fmt.Errorf("打开参数表失败: %w", err)
 	}
 	defer f.Close()
-	return loadFrom(f, sheet, path)
+	set, err := loadFrom(f, sheet, path)
+	if err != nil {
+		return nil, err
+	}
+	// 分组：优先用注入的字节（打包版），否则从参数表同目录找 分组.xlsx。
+	gb := injectedGroups
+	if len(gb) == 0 {
+		gb, _ = os.ReadFile(filepath.Join(filepath.Dir(path), "分组.xlsx"))
+	}
+	if len(gb) > 0 {
+		applyGroups(set, gb)
+	}
+	return set, nil
 }
 
 // LoadBytes 从内存中的 xlsx 字节读取参数表，用于内置参数表。
@@ -166,7 +184,61 @@ func LoadBytes(data []byte, sheet, label string) (*Set, error) {
 		return nil, fmt.Errorf("解析内置参数表失败: %w", err)
 	}
 	defer f.Close()
-	return loadFrom(f, sheet, label)
+	set, err := loadFrom(f, sheet, label)
+	if err != nil {
+		return nil, err
+	}
+	if len(injectedGroups) > 0 {
+		applyGroups(set, injectedGroups)
+	}
+	return set, nil
+}
+
+// injectedGroups 是运行时注入的分组表字节（打包版从 embed 读取）。
+var injectedGroups []byte
+
+// SetGroupsSource 注入分组表字节，供打包版使用。无分组时界面回退到按名称推断。
+func SetGroupsSource(data []byte) { injectedGroups = data }
+
+// applyGroups 解析分组.xlsx 并把分组写进每个 Param。
+// 分组表：第 1 行是组名（电压/电流/…），每列下面列出该组参数名称。
+func applyGroups(set *Set, data []byte) {
+	gf, err := excelize.OpenReader(bytes.NewReader(data))
+	if err != nil {
+		return // 分组表损坏时静默回退，不影响参数加载
+	}
+	defer gf.Close()
+	sheets := gf.GetSheetList()
+	if len(sheets) == 0 {
+		return
+	}
+	rows, err := gf.GetRows(sheets[0])
+	if err != nil || len(rows) == 0 {
+		return
+	}
+	// name -> group，记录列顺序用于稳定排序
+	name2group := map[string]string{}
+	order := []string{}
+	for ci, head := range rows[0] {
+		group := strings.TrimSpace(head)
+		if group == "" {
+			continue
+		}
+		order = append(order, group)
+		for _, row := range rows[1:] {
+			if ci < len(row) {
+				if nm := strings.TrimSpace(row[ci]); nm != "" {
+					name2group[nm] = group
+				}
+			}
+		}
+	}
+	set.GroupOrder = order
+	for i := range set.Params {
+		if g, ok := name2group[set.Params[i].Name]; ok {
+			set.Params[i].Group = g
+		}
+	}
 }
 
 func loadFrom(f *excelize.File, sheet, label string) (*Set, error) {

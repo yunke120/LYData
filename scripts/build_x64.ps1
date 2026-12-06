@@ -123,6 +123,7 @@ if (Test-Path $embedWeb) { Remove-Item $embedWeb -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $embedWeb | Out-Null
 Copy-Item "$root\web\dist\*" $embedWeb -Recurse -Force
 Copy-Item "$root\docs\表单（公开）.xlsx" (Join-Path $assets 'params.xlsx') -Force
+Copy-Item "$root\docs\分组.xlsx" (Join-Path $assets 'groups.xlsx') -Force
 
 # ---------- 4. 编译 x64 ----------
 Step 4 '编译 windows/amd64'
@@ -149,6 +150,7 @@ try {
 # ---------- 5. 组装发布目录 ----------
 Step 5 '组装发布目录'
 Copy-Item "$root\docs\表单（公开）.xlsx" "$out\表单（公开）.xlsx" -Force
+Copy-Item "$root\docs\分组.xlsx" "$out\分组.xlsx" -Force
 if (Test-Path "$root\README.md") { Copy-Item "$root\README.md" "$out\README.md" -Force }
 
 Write-GBText "$out\启动.cmd" @(

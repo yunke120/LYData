@@ -158,6 +158,10 @@ func main() {
 		fatal(err)
 	}
 	fmt.Printf("参数表   : %s\n", sheetLabel)
+	// 分组表：打包版用 embed 的 groups.xlsx；开发版 params.Load 会读同目录的 分组.xlsx。
+	if gb := assets.GroupsBytes(); len(gb) > 0 {
+		params.SetGroupsSource(gb)
+	}
 
 	// ---- SQLite 日志库 ----
 	// 显式（-data 或位置参数）> 环境变量 LYDATA_DATA_DIR > 程序目录\db\RTYC.db。

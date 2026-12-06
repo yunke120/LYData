@@ -21,5 +21,8 @@ func WebFS() (fs.FS, error) { return webFS() }
 // SheetBytes 返回内置参数表的 xlsx 字节。
 func SheetBytes() []byte { return sheetBytes() }
 
+// GroupsBytes 返回内置参数分组表的 xlsx 字节（未内置时为 nil）。
+func GroupsBytes() []byte { return groupsBytes() }
+
 // HasWeb 报告是否嵌入了前端。
 func HasWeb() bool { return hasWeb() }

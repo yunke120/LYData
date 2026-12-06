@@ -92,6 +92,43 @@ func TestZDN261UsesTableFormula(t *testing.T) {
 	}
 }
 
+// TestGroupsFromXlsx 确认左侧分组来自 分组.xlsx，284 个参数全部分组，
+// 且组顺序与表单第 1 行一致。
+func TestGroupsFromXlsx(t *testing.T) {
+	s := load(t)
+	wantOrder := []string{"电压", "电流", "充放电", "温度", "继电器状态", "单体电压", "下位机", "预留"}
+	if len(s.GroupOrder) != len(wantOrder) {
+		t.Fatalf("组数 = %d (%v)，期望 %d", len(s.GroupOrder), s.GroupOrder, len(wantOrder))
+	}
+	for i, g := range wantOrder {
+		if s.GroupOrder[i] != g {
+			t.Errorf("组顺序[%d] = %q，期望 %q", i, s.GroupOrder[i], g)
+		}
+	}
+	grouped := 0
+	for _, p := range s.Params {
+		if p.Group == "" {
+			t.Errorf("参数 %s (%s) 未分组", p.Code, p.Name)
+		} else {
+			grouped++
+		}
+	}
+	if grouped != len(s.Params) {
+		t.Errorf("已分组 %d/%d", grouped, len(s.Params))
+	}
+	// 抽样核对归属
+	cases := map[string]string{"ZDN118": "单体电压", "ZDN040": "电压", "ZDN041": "电流", "ZDN013": "温度"}
+	for code, want := range cases {
+		p, ok := s.Find(code)
+		if !ok {
+			continue
+		}
+		if p.Group != want {
+			t.Errorf("%s 组 = %q，期望 %q", code, p.Group, want)
+		}
+	}
+}
+
 func TestFuncDistribution(t *testing.T) {
 	s := load(t)
 	got := map[string]int{}

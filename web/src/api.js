@@ -181,24 +181,30 @@ export function formatMs(ms) {
   )
 }
 
-// 参数按物理分组：名称里常见的“单体电压/温度”等前缀做归类
-export function groupParams(params) {
+// 参数分组：优先用后端从 分组.xlsx 读到的 p.group，按 groupOrder 排序。
+// 没有 group 字段时（老后端）回退到按名称前缀推断，保证兼容。
+export function groupParams(params, groupOrder = []) {
   const groups = new Map()
   for (const p of params) {
-    let key = '其他'
-    const n = p.name || ''
-    if (/^单体电压/.test(n)) key = '单体电压'
-    else if (/温度/.test(n)) key = '温度'
-    else if (/^预留/.test(n)) key = '预留'
-    else if (/^电流基准|^充电|^放电|充放电/.test(n)) key = '充放电'
-    else if (/状态|标识|标志/.test(n)) key = '状态量'
-    else if (/电压/.test(n)) key = '电压'
-    else if (/电流/.test(n)) key = '电流'
+    let key = (p.group || '').trim()
+    if (!key) {
+      const n = p.name || ''
+      if (/^单体电压/.test(n)) key = '单体电压'
+      else if (/温度/.test(n)) key = '温度'
+      else if (/^预留/.test(n)) key = '预留'
+      else if (/^电流基准|^充电|^放电|充放电/.test(n)) key = '充放电'
+      else if (/状态|标识|标志/.test(n)) key = '状态量'
+      else if (/电压/.test(n)) key = '电压'
+      else if (/电流/.test(n)) key = '电流'
+      else key = '其他'
+    }
     groups.set(key, groups.get(key) || [])
     groups.get(key).push(p)
   }
-  // 常用组排前面
-  const order = ['单体电压', '电压', '电流', '充放电', '状态量', '温度', '其他', '预留']
+  // 顺序：优先 groupOrder，未列出的组排最后（保持插入顺序）
+  const order = groupOrder && groupOrder.length
+    ? groupOrder
+    : ['单体电压', '电压', '电流', '充放电', '状态量', '温度', '其他', '预留']
   return [...groups.entries()].sort((a, b) => {
     const ia = order.indexOf(a[0])
     const ib = order.indexOf(b[0])

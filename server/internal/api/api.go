@@ -82,6 +82,7 @@ func (s *Server) handleMeta(w http.ResponseWriter, r *http.Request) {
 	nCols, maxCols := s.Store.CacheInfo()
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"params":     s.ParamSet.Params,
+		"groupOrder": s.ParamSet.GroupOrder,
 		"stats":      st,
 		"quality":    s.Store.Quality(),
 		"timeRange":  map[string]interface{}{"minMs": lo, "maxMs": hi},
